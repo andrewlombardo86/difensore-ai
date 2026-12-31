@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a1120" />
+  <title>DifensoreAI — Agente Legale &amp; Burocratico Multi-Agente</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #0a1120; --surface: #131e33; --surface2: #1e2d4a;
+      --text: #f8fafc; --muted: #94a3b8; --gold: #fbbf24;
+      --sky: #38bdf8; --emerald: #34d399; --rose: #fb7185;
+      --border: rgba(56, 189, 248, 0.25);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #0a1120 0%, #0f1b33 100%);
+      color: var(--text); padding-bottom: 42px; line-height: 1.55;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20; background: rgba(10, 17, 32, 0.96);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 800; font-size: 1.08rem; }
+    .brand span { color: var(--gold); }
+    .sub-brand { display: block; font-size: 0.71rem; color: var(--muted); font-weight: 600; }
+    .btn-icon {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-icon.ok { border-color: var(--emerald); color: var(--emerald); }
+    main { padding: 14px; max-width: 780px; margin: 0 auto; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 15px; margin-bottom: 14px;
+    }
+    h2 { margin: 0 0 6px; font-size: 1.05rem; }
+    p.sub { margin: 0 0 11px; color: #cbd5e1; font-size: 0.82rem; }
+
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .chip {
+      background: var(--surface2); color: #e2e8f0; border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 11px; font-size: 0.74rem; font-weight: 700;
+      white-space: nowrap; cursor: pointer; flex-shrink: 0;
+    }
+    .chip.active { border-color: var(--gold); color: var(--gold); background: rgba(251, 191, 36, 0.12); }
+
+    .upload-box {
+      border: 1.5px dashed var(--sky); border-radius: 13px; padding: 12px;
+      text-align: center; background: rgba(56, 189, 248, 0.06); margin-bottom: 10px;
+      font-size: 0.83rem; cursor: pointer; display: block;
+    }
+    .thumb-row { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 10px; }
+    .thumb-row img { height: 74px; border-radius: 9px; border: 1px solid var(--border); object-fit: cover; }
+
+    textarea, input[type="text"], input[type="password"] {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px 12px; font-size: 0.9rem; font-family: inherit; margin-bottom: 10px;
+    }
+    textarea { min-height: 82px; resize: vertical; }
+
+    .btn-primary {
+      width: 100%; padding: 13px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #fbbf24, #38bdf8);
+      color: #06101f; font-weight: 800; font-size: 0.95rem; cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.5; }
+
+    .btn-copy {
+      width: 100%; padding: 12px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #34d399, #10b981);
+      color: #051811; font-weight: 800; font-size: 0.92rem; cursor: pointer; margin-top: 10px;
+    }
+
+    /* Pipeline 4 Agenti */
+    .pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+    .step-pill {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 5px; text-align: center; font-size: 0.71rem; font-weight: 700; color: var(--muted);
+    }
+    .step-pill.active { border-color: var(--gold); color: var(--gold); background: rgba(251, 191, 36, 0.1); }
+    .step-pill.done { border-color: var(--emerald); color: var(--emerald); background: rgba(52, 211, 153, 0.1); }
+
+    .agent-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; margin-bottom: 12px; display: none;
+    }
+    .agent-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 800; font-size: 0.9rem; margin-bottom: 8px; padding-bottom: 6px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .agent-body { font-size: 0.88rem; color: #e2e8f0; }
+    .agent-body strong { color: var(--gold); }
+    .agent-body h3 { color: var(--sky); font-size: 0.94rem; margin: 12px 0 4px; }
+
+    .pec-letter {
+      background: #070c17; border: 1px solid rgba(52, 211, 153, 0.38);
+      border-radius: 12px; padding: 13px; font-size: 0.86rem; color: #f1f5f9;
+      white-space: pre-wrap; line-height: 1.55;
+    }
+    .disclaimer {
+      font-size: 0.73rem; color: var(--muted); margin-top: 8px; line-height: 1.4;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 50;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; width: 100%; max-width: 420px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand">⚖️ Difensore<span>AI</span></div>
+      <span class="sub-brand">4 Agenti • Analisi Bollette, Atti &amp; Diffide PEC</span>
+    </div>
+    <button id="apiBtn" class="btn-icon" onclick="openModal()">⚙️ API Key</button>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>📄 Carica Bolletta, Multa, Avviso o Contratto</h2>
+      <p class="sub">Carica fino a 4 foto/screenshot del documento (oppure descrivi il problema) e i <strong>4 Agenti Legali</strong> analizzeranno vizi, prescrizioni e importi preparando la diffida PEC pronta all'invio.</p>
+
+      <div class="chips" id="cat-chips">
+        <button class="chip active" onclick="selectCat(this, 'Bolletta Luce / Gas / Acqua (ARERA)')">⚡ Bolletta Luce/Gas/Acqua</button>
+        <button class="chip" onclick="selectCat(this, 'Telefonia, Fibra o Pay-TV (AGCOM)')">📡 Telefonia / Fibra</button>
+        <button class="chip" onclick="selectCat(this, 'Verbale Multa / Codice della Strada')">🚔 Multa / Verbale</button>
+        <button class="chip" onclick="selectCat(this, 'Cartella Esattoriale / Tributi / Prescrizione')">🏛️ Cartella / Tributi</button>
+        <button class="chip" onclick="selectCat(this, 'Garanzia Prodotto / Acquisto Online / Contratto')">🛡️ Garanzia / Contratto</button>
+      </div>
+
+      <label class="upload-box" for="doc-files">
+        📸 <strong id="doc-lbl">Tocca per caricare Foto o Screenshot del Documento (max 4 pagine)</strong>
+        <input id="doc-files" type="file" accept="image/*" multiple style="display:none;" onchange="handleFiles(this)" />
+      </label>
+      <div id="thumb-row" class="thumb-row"></div>
+
+      <input id="sender-name" type="text" placeholder="Tuo Nome, Cognome e Città per intestare la PEC (opzionale)..." />
+      <textarea id="case-desc" placeholder="Spiega cosa vuoi contestare o verifica (es. 'Conguaglio luce con consumi di oltre 2 anni fa già prescritti' oppure 'Addebito servizi non richiesti in fattura')..."></textarea>
+
+      <button id="run-btn" class="btn-primary" onclick="runLegalCouncil()">⚖️ Analizza Atto &amp; Scrivi Diffida PEC</button>
+
+      <div class="pipeline" id="pipeline" style="display:none;">
+        <div id="st-1" class="step-pill">1. 🔍 Analista</div>
+        <div id="st-2" class="step-pill">2. ⚖️ Giurista</div>
+        <div id="st-3" class="step-pill">3. 🛡️ Controparte</div>
+        <div id="st-4" class="step-pill">4. ✍️ Diffida PEC</div>
+      </div>
+    </div>
+
+    <!-- AGENTE 1: ANALISTA DOCUMENTALE -->
+    <div id="card-1" class="agent-card">
+      <div class="agent-hdr"><span style="color:var(--sky);">🔍 Agente 1 — Analista Documentale &amp; Contabile</span><span style="font-size:0.73rem;color:var(--muted);">Estrazione Dati</span></div>
+      <div id="out-1" class="agent-body"></div>
+    </div>
+
+    <!-- AGENTE 2: GIURISTA -->
+    <div id="card-2" class="agent-card">
+      <div class="agent-hdr"><span style="color:var(--gold);">⚖️ Agente 2 — Giurista &amp; Audit Normativo</span><span style="font-size:0.73rem;color:var(--muted);">Vizi, Prescrizioni &amp; Diritti</span></div>
+      <div id="out-2" class="agent-body"></div>
+    </div>
+
+    <!-- AGENTE 3: AVVOCATO CONTROPARTE -->
+    <div id="card-3" class="agent-card">
+      <div class="agent-hdr"><span style="color:var(--rose);">🛡️ Agente 3 — Simulazione Obiezioni Controparte</span><span style="font-size:0.73rem;color:var(--muted);">Prevenzione Rigetto</span></div>
+      <div id="out-3" class="agent-body"></div>
+    </div>
+
+    <!-- AGENTE 4: DIFFIDA PEC PRONTA -->
+    <div id="card-4" class="agent-card" style="border-color: rgba(52, 211, 153, 0.5);">
+      <div class="agent-hdr"><span style="color:var(--emerald);">✍️ Agente 4 — Atto Formale / Diffida PEC Pronta</span><span style="font-size:0.73rem;color:var(--emerald);">Pronta da Inviare</span></div>
+      <div id="pec-box" class="pec-letter"></div>
+      <button id="copy-btn" class="btn-copy" onclick="copyPec()">📋 Copia Testo Completo per PEC / Raccomandata</button>
+      <div class="disclaimer">Nota: Bozza redazionale generata a scopo informativo per l'esercizio dei diritti del consumatore/cittadino; per atti giudiziari complessi verifica sempre termini e scadenze con un professionista.</div>
+    </div>
+  </main>
+
+  <div id="apiModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>⚙️ Chiave API Google Gemini</h2>
+      <p class="sub">Alimenta i 4 agenti di analisi documentale e redazione PEC.</p>
+      <input id="apiKeyInput" type="password" placeholder="Incolla chiave API..." />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn-icon" onclick="closeModal()">Chiudi</button>
+        <button class="btn-primary" onclick="saveKey()">Salva</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODEL = "gemini-3.5-flash-lite";
+    let selectedCategory = "Bolletta Luce / Gas / Acqua (ARERA)";
+    let docImages = [];
+
+    function updateBadge() {
+      const k = localStorage.getItem("mindlab_api_key");
+      const b = document.getElementById("apiBtn");
+      if (k && k.trim().length > 10) { b.textContent = "✅ API OK"; b.classList.add("ok"); }
+      else { b.textContent = "⚙️ API Key"; b.classList.remove("ok"); }
+    }
+    function openModal() {
+      document.getElementById("apiKeyInput").value = localStorage.getItem("mindlab_api_key") || "";
+      document.getElementById("apiModal").classList.add("open");
+    }
+    function closeModal() { document.getElementById("apiModal").classList.remove("open"); }
+    function saveKey() {
+      localStorage.setItem("mindlab_api_key", document.getElementById("apiKeyInput").value.trim());
+      updateBadge(); closeModal();
+    }
+
+    function selectCat(el, cat) {
+      document.querySelectorAll("#cat-chips .chip").forEach(function(c) { c.classList.remove("active"); });
+      el.classList.add("active");
+      selectedCategory = cat;
+    }
+
+    function handleFiles(inp) {
+      const files = Array.from(inp.files || []).slice(0, 4);
+      docImages = [];
+      const row = document.getElementById("thumb-row");
+      row.innerHTML = "";
+      if (!files.length) return;
+      document.getElementById("doc-lbl").textContent = "✅ " + files.length + " pagina/e caricata/e";
+      files.forEach(function(f) {
+        const r = new FileReader();
+        r.onload = function() {
+          docImages.push({ mime: f.type || "image/jpeg", data: r.result.split(",")[1] });
+          const img = document.createElement("img");
+          img.src = r.result;
+          row.appendChild(img);
+        };
+        r.readAsDataURL(f);
+      });
+    }
+
+    function formatHTML(raw) {
+      return String(raw || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/^###\s*(.+)$/gm, "<h3>$1</h3>")
+        .replace(/^##\s*(.+)$/gm, "<h3>$1</h3>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+        .replace(/\n/g, "<br>");
+    }
+
+    function setStep(num, state) {
+      const el = document.getElementById("st-" + num);
+      el.classList.remove("active", "done");
+      if (state) el.classList.add(state);
+    }
+
+    async function callAgent(key, parts) {
+      const sub = "generative" + "language";
+      const host = "googleapis" + ".com";
+      const url = "https://" + sub + "." + host + "/v1beta/models/" + MODEL + ":generateContent?key=" + encodeURIComponent(key);
+      const res = await fetch(url, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: parts }] })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error((data.error && data.error.message) ? data.error.message : "Errore API");
+      return data.candidates[0].content.parts[0].text.trim();
+    }
+
+    async function runLegalCouncil() {
+      const desc = document.getElementById("case-desc").value.trim();
+      const sender = document.getElementById("sender-name").value.trim();
+      if (!docImages.length && !desc) {
+        return alert("Carica almeno una foto del documento oppure descrivi il caso da analizzare.");
+      }
+      const key = localStorage.getItem("mindlab_api_key");
+      if (!key) { openModal(); return; }
+
+      const btn = document.getElementById("run-btn");
+      btn.disabled = true;
+      btn.textContent = "⏳ I 4 Agenti stanno analizzando l'atto...";
+      document.getElementById("pipeline").style.display = "grid";
+      [1, 2, 3, 4].forEach(function(n) {
+        setStep(n, "");
+        document.getElementById("card-" + n).style.display = "none";
+      });
+
+      try {
+        // STEP 1: ANALISTA DOCUMENTALE
+        setStep(1, "active");
+        const p1 = [{
+          text: "RUOLO: Sei l'Agente 1 (Analista Documentale e Contabile).\n" +
+                "Ambito selezionato: " + selectedCategory + ".\n" +
+                (desc ? "Note utente: \"" + desc + "\"\n" : "") +
+                "Analizza con precisione le immagini allegate e il contesto, estraendo in italiano (usa ### per i titoli e **grassetto** per i dati chiave):\n" +
+                "### 1. Ente / Fornitore Mittente, Numero Atto/Fattura e Codici Cliente/POD/PDR\n" +
+                "### 2. Importi Richiesti, Periodi Fatturati e Date di Notifica/Scadenza\n" +
+                "### 3. Voci Anomale o Punti Critici Rilevati"
+        }];
+        docImages.forEach(function(im) {
+          p1.push({ inline_data: { mime_type: im.mime, data: im.data } });
+        });
+        const out1 = await callAgent(key, p1);
+        setStep(1, "done");
+        document.getElementById("out-1").innerHTML = formatHTML(out1);
+        document.getElementById("card-1").style.display = "block";
+
+        // STEP 2: GIURISTA
+        setStep(2, "active");
+        const out2 = await callAgent(key, [{
+          text: "RUOLO: Sei l'Agente 2 (Esperto di Diritto dei Consumatori, Regolazione ARERA/AGCOM e Procedura Amministrativa Italiana).\n" +
+                "Dati estratti dal documento:\n" + out1 + "\n\n" +
+                "Individua in italiano (usa **grassetto**):\n" +
+                "1) **Fondamenti Giuridici della Contestazione:** Quali norme specifiche tutelano l'utente (es. prescrizione biennale Legge di Bilancio 2018/2020, delibere ARERA/AGCOM, Codice del Consumo, vizi formali o decadenza termini).\n" +
+                "2) **Somme Non Dovute o da Stornare:** Quanto e perché va annullato o rimborsato.\n" +
+                "3) **Scadenze e Azioni:** Entro quando inviare la PEC."
+        }]);
+        setStep(2, "done");
+        document.getElementById("out-2").innerHTML = formatHTML(out2);
+        document.getElementById("card-2").style.display = "block";
+
+        // STEP 3: AVVOCATO DELLA CONTROPARTE
+        setStep(3, "active");
+        const out3 = await callAgent(key, [{
+          text: "RUOLO: Sei l'Agente 3 (Avvocato della Controparte / Ufficio Reclami).\n" +
+                "Analisi giuridica:\n" + out2 + "\n\n" +
+                "Elenca le **2 o 3 scuse o eccezioni tipiche** con cui il fornitore o l'ente cercherebbe di respingere questo reclamo, e indica la frase esatta da inserire nella diffida per bloccarle in anticipo."
+        }]);
+        setStep(3, "done");
+        document.getElementById("out-3").innerHTML = formatHTML(out3);
+        document.getElementById("card-3").style.display = "block";
+
+        // STEP 4: REDATTORE DIFFIDA PEC
+        setStep(4, "active");
+        const todayStr = new Date().toLocaleDateString("it-IT");
+        const out4 = await callAgent(key, [{
+          text: "RUOLO: Sei l'Agente 4 (Redattore Atti Stragiudiziali e Reclami Formale PEC).\n" +
+                "Dati documento:\n" + out1 + "\nAnalisi legale:\n" + out2 + "\nContromisure alle obiezioni:\n" + out3 + "\n" +
+                "Mittente: " + (sender || "[NOME COGNOME - CODICE FISCALE - INDIRIZZO]") + "\nData odierna: " + todayStr + "\n\n" +
+                "Scrivi la lettera formale di RECLAMO E DIFFIDA E MESSA IN MORA (ai sensi dell'art. 1219 c.c.) pronta da inviare via PEC, in testo semplice pulito senza asterischi né markdown, completa di:\n" +
+                "- OGGETTO chiaro con numero atto/fattura e codice cliente\n" +
+                "- Esposizione sintetica dei fatti e dei riferimenti di legge\n" +
+                "- Intimazione formale allo storno/annullamento/rimborso entro 15 giorni con sospensione di ogni azione di recupero crediti\n" +
+                "- Preavviso di attivazione della procedura di conciliazione obbligatoria (ARERA / ConciliaWeb AGCOM / Giudice di Pace) in caso di mancato riscontro."
+        }]);
+        const cleanPec = out4.replace(/\*\*/g, "").replace(/###\s*/g, "").trim();
+        document.getElementById("pec-box").textContent = cleanPec;
+        setStep(4, "done");
+        document.getElementById("card-4").style.display = "block";
+      } catch (e) {
+        alert("Errore nella pipeline DifensoreAI: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚖️ Analizza Atto & Scrivi Diffida PEC";
+      }
+    }
+
+    function copyPec() {
+      const txt = document.getElementById("pec-box").textContent;
+      navigator.clipboard.writeText(txt).then(function() {
+        const b = document.getElementById("copy-btn");
+        b.textContent = "✅ Testo PEC Copiato negli Appunti!";
+        setTimeout(function() { b.textContent = "📋 Copia Testo Completo per PEC / Raccomandata"; }, 2500);
+      });
+    }
+
+    updateBadge();
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function() {});
+  </script>
+</body>
+</html>
