@@ -1,4 +1,4 @@
-const CACHE = "difensore-ai-v1";
+const CACHE = "difensore-ai-v2";
 self.addEventListener("install", function(e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function(c) { return c.addAll(["./", "./index.html", "./manifest.json"]); }));
