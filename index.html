@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0a1120" />
-  <title>DifensoreAI — Agente Legale, Contratti &amp; PEC</title>
+  <title>DifensoreAI — Audit Incrociato Contratto vs Bolletta &amp; PEC</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
@@ -48,22 +48,26 @@
     }
     .chip.active { border-color: var(--gold); color: var(--gold); background: rgba(251, 191, 36, 0.12); }
 
+    .slot-grid { display: grid; grid-template-columns: 1fr; gap: 9px; margin-bottom: 10px; }
     .upload-box {
-      border: 1.5px dashed var(--sky); border-radius: 13px; padding: 13px;
-      text-align: center; background: rgba(56, 189, 248, 0.06); margin-bottom: 10px;
-      font-size: 0.83rem; cursor: pointer; display: block;
+      border: 1.5px dashed var(--sky); border-radius: 13px; padding: 12px;
+      text-align: center; background: rgba(56, 189, 248, 0.06);
+      font-size: 0.82rem; cursor: pointer; display: block;
     }
-    .file-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .upload-box.contract {
+      border-color: var(--gold); background: rgba(251, 191, 36, 0.06);
+    }
+    .file-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; justify-content: center; }
     .file-badge {
       background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
-      padding: 5px 9px; font-size: 0.75rem; font-weight: 700; color: var(--emerald);
+      padding: 4px 8px; font-size: 0.72rem; font-weight: 700; color: var(--emerald);
     }
 
     textarea, input[type="text"], input[type="password"] {
       width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
       border-radius: 12px; padding: 11px 12px; font-size: 0.9rem; font-family: inherit; margin-bottom: 10px;
     }
-    textarea { min-height: 82px; resize: vertical; }
+    textarea { min-height: 78px; resize: vertical; }
 
     .btn-primary {
       width: 100%; padding: 13px; border: none; border-radius: 12px;
@@ -120,38 +124,47 @@
   <header>
     <div>
       <div class="brand">⚖️ Difensore<span>AI</span></div>
-      <span class="sub-brand">4 Agenti • Analisi PDF, Contratti, Bollette &amp; Diffide PEC</span>
+      <span class="sub-brand">Audit Incrociato: Contratto vs Bolletta • PDF &amp; Diffide PEC</span>
     </div>
     <button id="apiBtn" class="btn-icon" onclick="openModal()">⚙️ API Key</button>
   </header>
 
   <main>
     <div class="card">
-      <h2>📎 Carica PDF o Foto di Contratti, Bollette e Atti</h2>
-      <p class="sub">Seleziona direttamente un <strong>file PDF completo</strong> oppure fino a 4 foto/screenshot: i <strong>4 Agenti</strong> esamineranno clausole, tariffe, prescrizioni e scriveranno la diffida PEC se servono contestazioni.</p>
+      <h2>⚖️ Confronta Contratto &amp; Bolletta (o Analizza Singolo Atto)</h2>
+      <p class="sub">Carica il <strong>Contratto</strong> (PDF o foto) nello slot oro e la <strong>Bolletta / Fattura</strong> nello slot azzurro: i <strong>4 Agenti</strong> incroceranno riga per riga le tariffe pattuite con gli importi addebitati.</p>
 
       <div class="chips" id="cat-chips">
-        <button class="chip active" onclick="selectCat(this, 'Contratto / Bolletta Luce, Gas o Acqua (ARERA)')">⚡ Contratto/Bolletta Luce &amp; Gas</button>
-        <button class="chip" onclick="selectCat(this, 'Contratto Telefonia, Fibra o Pay-TV (AGCOM)')">📡 Telefonia / Fibra</button>
+        <button class="chip active" onclick="selectCat(this, 'Luce, Gas o Acqua (Regolazione ARERA)')">⚡ Luce &amp; Gas</button>
+        <button class="chip" onclick="selectCat(this, 'Telefonia, Fibra o Pay-TV (Regolazione AGCOM)')">📡 Telefonia / Fibra</button>
         <button class="chip" onclick="selectCat(this, 'Polizza Assicurativa / Finanziamento / Garanzia')">🛡️ Assicurazione / Garanzia</button>
-        <button class="chip" onclick="selectCat(this, 'Verbale Multa / Codice della Strada')">🚔 Multa / Verbale</button>
-        <button class="chip" onclick="selectCat(this, 'Cartella Esattoriale / Tributi / Prescrizione')">🏛️ Cartella / Tributi</button>
+        <button class="chip" onclick="selectCat(this, 'Verbale Multa / Cartella Esattoriale / Tributi')">🏛️ Multa / Cartella</button>
       </div>
 
-      <label class="upload-box" for="doc-files">
-        📂 <strong id="doc-lbl">Tocca per caricare PDF o Immagini (max 4 file, fino a 15 MB)</strong>
-        <input id="doc-files" type="file" accept="application/pdf,image/*" multiple style="display:none;" onchange="handleFiles(this)" />
-      </label>
-      <div id="file-list" class="file-list"></div>
+      <div class="slot-grid">
+        <!-- SLOT A: CONTRATTO -->
+        <label class="upload-box contract" for="contract-files">
+          📜 <strong id="contract-lbl">1. Carica CONTRATTO / Condizioni Economiche (PDF o Foto — opzionale)</strong>
+          <input id="contract-files" type="file" accept="application/pdf,image/*" multiple style="display:none;" onchange="handleSlot(this, 'contract')" />
+          <div id="contract-list" class="file-list"></div>
+        </label>
+
+        <!-- SLOT B: BOLLETTA / FATTURA / ATTO -->
+        <label class="upload-box" for="bill-files">
+          🧾 <strong id="bill-lbl">2. Carica BOLLETTA / Fattura / Atto Ricevuto (PDF o Foto)</strong>
+          <input id="bill-files" type="file" accept="application/pdf,image/*" multiple style="display:none;" onchange="handleSlot(this, 'bill')" />
+          <div id="bill-list" class="file-list"></div>
+        </label>
+      </div>
 
       <input id="sender-name" type="text" placeholder="Tuo Nome, Cognome e Città per intestare la PEC (opzionale)..." />
-      <textarea id="case-desc" placeholder="Cosa vuoi verificare o contestare? (es. 'Controlla se questo contratto luce ha costi nascosti o tariffe fuori mercato' oppure 'Contesta questo addebito')..."></textarea>
+      <textarea id="case-desc" placeholder="Cosa vuoi far verificare? (es. 'Controlla se in bolletta stanno applicando esattamente il prezzo al kWh e gli sconti previsti dal contratto, oppure se ci sono costi nascosti')..."></textarea>
 
-      <button id="run-btn" class="btn-primary" onclick="runLegalCouncil()">⚖️ Analizza Documento &amp; Genera Azione / PEC</button>
+      <button id="run-btn" class="btn-primary" onclick="runLegalCouncil()">⚖️ Esegui Audit Incrociato &amp; Scrivi PEC</button>
 
       <div class="pipeline" id="pipeline" style="display:none;">
         <div id="st-1" class="step-pill">1. 🔍 Analista</div>
-        <div id="st-2" class="step-pill">2. ⚖️ Giurista</div>
+        <div id="st-2" class="step-pill">2. ⚖️ Incrocio</div>
         <div id="st-3" class="step-pill">3. 🛡️ Controparte</div>
         <div id="st-4" class="step-pill">4. ✍️ Atto/PEC</div>
       </div>
@@ -159,19 +172,19 @@
 
     <!-- AGENTE 1: ANALISTA DOCUMENTALE -->
     <div id="card-1" class="agent-card">
-      <div class="agent-hdr"><span style="color:var(--sky);">🔍 Agente 1 — Analista Documentale &amp; Contabile</span><span style="font-size:0.73rem;color:var(--muted);">Lettura PDF/OCR</span></div>
+      <div class="agent-hdr"><span style="color:var(--sky);">🔍 Agente 1 — Estrazione Dati Contratto &amp; Bolletta</span><span style="font-size:0.73rem;color:var(--muted);">Lettura PDF/OCR</span></div>
       <div id="out-1" class="agent-body"></div>
     </div>
 
-    <!-- AGENTE 2: GIURISTA -->
+    <!-- AGENTE 2: GIURISTA & REVISORE CONTABILE -->
     <div id="card-2" class="agent-card">
-      <div class="agent-hdr"><span style="color:var(--gold);">⚖️ Agente 2 — Giurista &amp; Audit Clausole / Norme</span><span style="font-size:0.73rem;color:var(--muted);">Vizi, Costi &amp; Diritti</span></div>
+      <div class="agent-hdr"><span style="color:var(--gold);">⚖️ Agente 2 — Audit Incrociato (Pattuito vs Fatturato)</span><span style="font-size:0.73rem;color:var(--muted);">Scostamenti &amp; Violazioni</span></div>
       <div id="out-2" class="agent-body"></div>
     </div>
 
     <!-- AGENTE 3: AVVOCATO CONTROPARTE -->
     <div id="card-3" class="agent-card">
-      <div class="agent-hdr"><span style="color:var(--rose);">🛡️ Agente 3 — Simulazione Obiezioni Controparte</span><span style="font-size:0.73rem;color:var(--muted);">Prevenzione Rischi</span></div>
+      <div class="agent-hdr"><span style="color:var(--rose);">🛡️ Agente 3 — Simulazione Obiezioni Fornitore</span><span style="font-size:0.73rem;color:var(--muted);">Prevenzione Rischi</span></div>
       <div id="out-3" class="agent-body"></div>
     </div>
 
@@ -187,7 +200,7 @@
   <div id="apiModal" class="modal-backdrop">
     <div class="modal">
       <h2>⚙️ Chiave API Google Gemini</h2>
-      <p class="sub">Alimenta i 4 agenti di analisi PDF, contratti e redazione PEC.</p>
+      <p class="sub">Alimenta i 4 agenti di audit contrattuale e redazione PEC.</p>
       <input id="apiKeyInput" type="password" placeholder="Incolla chiave API..." />
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button class="btn-icon" onclick="closeModal()">Chiudi</button>
@@ -198,8 +211,9 @@
 
   <script>
     const MODEL = "gemini-3.5-flash-lite";
-    let selectedCategory = "Contratto / Bolletta Luce, Gas o Acqua (ARERA)";
-    let uploadedFiles = [];
+    let selectedCategory = "Luce, Gas o Acqua (Regolazione ARERA)";
+    let contractFiles = [];
+    let billFiles = [];
 
     function updateBadge() {
       const k = localStorage.getItem("mindlab_api_key");
@@ -223,28 +237,30 @@
       selectedCategory = cat;
     }
 
-    function handleFiles(inp) {
-      const files = Array.from(inp.files || []).slice(0, 4);
-      uploadedFiles = [];
-      const list = document.getElementById("file-list");
-      list.innerHTML = "";
+    function handleSlot(inp, slotName) {
+      const files = Array.from(inp.files || []).slice(0, 3);
+      const targetArr = slotName === "contract" ? contractFiles : billFiles;
+      targetArr.length = 0;
+      const listEl = document.getElementById(slotName + "-list");
+      const lblEl = document.getElementById(slotName + "-lbl");
+      listEl.innerHTML = "";
       if (!files.length) return;
-      document.getElementById("doc-lbl").textContent = "✅ " + files.length + " file selezionato/i";
 
+      lblEl.textContent = (slotName === "contract" ? "✅ Contratto: " : "✅ Bolletta/Atto: ") + files.length + " file pronto/i";
       files.forEach(function(f) {
         if (f.size > 16 * 1024 * 1024) {
           alert("Il file " + f.name + " supera i 16 MB.");
           return;
         }
+        const isPdf = f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
         const badge = document.createElement("span");
         badge.className = "file-badge";
-        const isPdf = f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
-        badge.textContent = (isPdf ? "📕 PDF: " : "🖼️ Img: ") + f.name;
-        list.appendChild(badge);
+        badge.textContent = (isPdf ? "📕 " : "🖼️ ") + f.name;
+        listEl.appendChild(badge);
 
         const r = new FileReader();
         r.onload = function() {
-          uploadedFiles.push({
+          targetArr.push({
             mime: isPdf ? "application/pdf" : (f.type || "image/jpeg"),
             data: r.result.split(",")[1],
             name: f.name
@@ -286,15 +302,15 @@
     async function runLegalCouncil() {
       const desc = document.getElementById("case-desc").value.trim();
       const sender = document.getElementById("sender-name").value.trim();
-      if (!uploadedFiles.length && !desc) {
-        return alert("Carica almeno un file PDF o una foto del documento, oppure descrivi il caso.");
+      if (!contractFiles.length && !billFiles.length && !desc) {
+        return alert("Carica almeno il Contratto o la Bolletta/Atto (in PDF o Foto), oppure descrivi il caso.");
       }
       const key = localStorage.getItem("mindlab_api_key");
       if (!key) { openModal(); return; }
 
       const btn = document.getElementById("run-btn");
       btn.disabled = true;
-      btn.textContent = "⏳ I 4 Agenti stanno leggendo il documento...";
+      btn.textContent = "⏳ I 4 Agenti stanno confrontando i documenti...";
       document.getElementById("pipeline").style.display = "grid";
       [1, 2, 3, 4].forEach(function(n) {
         setStep(n, "");
@@ -302,34 +318,42 @@
       });
 
       try {
-        // STEP 1: ANALISTA DOCUMENTALE (PDF + IMMAGINI)
+        // STEP 1: ANALISTA DOCUMENTALE (SEPARA CONTRATTO E BOLLETTA)
         setStep(1, "active");
+        const hasBoth = contractFiles.length > 0 && billFiles.length > 0;
         const p1 = [{
           text: "RUOLO: Sei l'Agente 1 (Analista Documentale, Contrattuale e Contabile).\n" +
                 "Ambito: " + selectedCategory + ".\n" +
+                "Modalità: " + (hasBoth ? "CONFRONTO INCROCIATO SIMULTANEO TRA CONTRATTO E BOLLETTA/FATTURA." : "Analisi documento singolo.") + "\n" +
                 (desc ? "Richiesta utente: \"" + desc + "\"\n" : "") +
-                "Esamina tutte le pagine dei file allegati (PDF o immagini) estraendo in italiano (usa ### per i titoli e **grassetto** per i dati chiave):\n" +
-                "### 1. Ente / Fornitore, Tipo di Documento, Codici Identificativi e Date\n" +
-                "### 2. Condizioni Economiche, Prezzi al kWh/Smc/Mese, Costi Fissi e Importi\n" +
-                "### 3. Clausole Particolari, Vincoli, Penali o Voci Anomale"
+                "Estrai i dati in italiano (usa ### per i titoli e **grassetto** per numeri e codici):\n" +
+                "### 1. Dati del Contratto / Condizioni Economiche (Tariffa €/kWh o €/Smc, Spread, Costi Fissi Mensili, Sconti, Vincoli)\n" +
+                "### 2. Dati della Bolletta / Fattura Ricevuta (Periodo, Consumi, Prezzo Unitario Applicato, Voci Extra, Totale)\n" +
+                "### 3. Tabella Rapida di Confronto (Pattuito vs Fatturato)"
         }];
-        uploadedFiles.forEach(function(uf) {
-          p1.push({ inline_data: { mime_type: uf.mime, data: uf.data } });
-        });
+        if (contractFiles.length) {
+          p1.push({ text: "--- INIZIO FILE DEL CONTRATTO / CONDIZIONI ECONOMICHE ---" });
+          contractFiles.forEach(function(cf) { p1.push({ inline_data: { mime_type: cf.mime, data: cf.data } }); });
+        }
+        if (billFiles.length) {
+          p1.push({ text: "--- INIZIO FILE DELLA BOLLETTA / FATTURA / ATTO RICEVUTO ---" });
+          billFiles.forEach(function(bf) { p1.push({ inline_data: { mime_type: bf.mime, data: bf.data } }); });
+        }
+
         const out1 = await callAgent(key, p1);
         setStep(1, "done");
         document.getElementById("out-1").innerHTML = formatHTML(out1);
         document.getElementById("card-1").style.display = "block";
 
-        // STEP 2: GIURISTA
+        // STEP 2: GIURISTA & REVISORE CONTABILE
         setStep(2, "active");
         const out2 = await callAgent(key, [{
           text: "RUOLO: Sei l'Agente 2 (Giurista Esperto in Diritto dei Consumatori, Contratti e Regolazione ARERA/AGCOM/IVASS).\n" +
-                "Dati estratti dal documento:\n" + out1 + "\n\n" +
-                "Fornisci un audit chiaro in italiano (usa **grassetto**):\n" +
-                "1) **Valutazione di Convenienza e Trasparenza:** I prezzi/condizioni sono in linea col mercato o ci sono costi gonfiati / clausole squilibrate?\n" +
-                "2) **Profili di Illegittimità, Prescrizione o Recesso:** Quali diritti specifici spettano all'utente (recesso senza penali, storno voci non dovute, prescrizione biennale, ecc.).\n" +
-                "3) **Scadenze e Strategia Consigliata:** Cosa conviene fare subito."
+                "Dati estratti dal confronto:\n" + out1 + "\n\n" +
+                "Esegui l'audit incrociato in italiano (usa **grassetto**):\n" +
+                "1) **Difformità tra Contratto e Bolletta:** Il fornitore sta rispettando al centesimo le condizioni firmate oppure ha applicato tariffe/costi fissi superiori, modifiche unilaterali non comunicate o mancati sconti?\n" +
+                "2) **Violazioni Normative / Prescrizioni:** Riferimenti precisi (Codice del Consumo, Codice di Condotta Commerciale ARERA, Delibere AGCOM, prescrizione biennale).\n" +
+                "3) **Verdetto & Azione Consigliata:** Se tutto è regolare confermalo chiaramente; se ci sono anomalie indica l'importo esatto da contestare/stornare."
         }]);
         setStep(2, "done");
         document.getElementById("out-2").innerHTML = formatHTML(out2);
@@ -340,7 +364,7 @@
         const out3 = await callAgent(key, [{
           text: "RUOLO: Sei l'Agente 3 (Avvocato della Controparte / Ufficio Legale del Fornitore).\n" +
                 "Audit giuridico:\n" + out2 + "\n\n" +
-                "Indica le **2 o 3 obiezioni o cavilli contrattuali** che il fornitore opporrebbe in caso di reclamo o disdetta, e come neutralizzarli nella comunicazione formale."
+                "Indica le **2 o 3 giustificazioni tecniche o cavilli** che l'ufficio reclami opporrebbe e la clausola/frase esatta per smontarli subito."
         }]);
         setStep(3, "done");
         document.getElementById("out-3").innerHTML = formatHTML(out3);
@@ -350,10 +374,10 @@
         setStep(4, "active");
         const todayStr = new Date().toLocaleDateString("it-IT");
         const out4 = await callAgent(key, [{
-          text: "RUOLO: Sei l'Agente 4 (Redattore Atti Stragiudiziali, Disdette e Diffide PEC).\n" +
-                "Dati documento:\n" + out1 + "\nAnalisi legale:\n" + out2 + "\nContromisure:\n" + out3 + "\n" +
+          text: "RUOLO: Sei l'Agente 4 (Redattore Atti Stragiudiziali, Reclami e Diffide PEC).\n" +
+                "Dati:\n" + out1 + "\nAudit:\n" + out2 + "\nContromisure:\n" + out3 + "\n" +
                 "Mittente: " + (sender || "[NOME COGNOME - CODICE FISCALE - INDIRIZZO]") + "\nData: " + todayStr + "\n\n" +
-                "Redigi il testo formale più appropriato al caso (Reclamo e Diffida / Richiesta di Storno / Comunicazione di Recesso o Adeguamento Contrattuale) pronto da inviare via PEC, in testo semplice pulito senza asterischi né markdown, con OGGETTO chiaro, riferimenti contrattuali/normativi e termine di riscontro di 15 giorni."
+                "Redigi il testo formale più utile (Reclamo e Diffida al Ripristino delle Condizioni Contrattuali con Storno/Rimborso, oppure Richiesta Chiarimenti/Disdetta) pronto per la PEC, in testo semplice pulito senza asterischi né markdown."
         }]);
         const cleanPec = out4.replace(/\*\*/g, "").replace(/###\s*/g, "").trim();
         document.getElementById("pec-box").textContent = cleanPec;
@@ -363,7 +387,7 @@
         alert("Errore nella pipeline DifensoreAI: " + e.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "⚖️ Analizza Documento & Genera Azione / PEC";
+        btn.textContent = "⚖️ Esegui Audit Incrociato & Scrivi PEC";
       }
     }
 
