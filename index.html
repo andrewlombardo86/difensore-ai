@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0a1120" />
-  <title>DifensoreAI — Agente Legale &amp; Burocratico Multi-Agente</title>
+  <title>DifensoreAI — Agente Legale, Contratti &amp; PEC</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
@@ -49,12 +49,15 @@
     .chip.active { border-color: var(--gold); color: var(--gold); background: rgba(251, 191, 36, 0.12); }
 
     .upload-box {
-      border: 1.5px dashed var(--sky); border-radius: 13px; padding: 12px;
+      border: 1.5px dashed var(--sky); border-radius: 13px; padding: 13px;
       text-align: center; background: rgba(56, 189, 248, 0.06); margin-bottom: 10px;
       font-size: 0.83rem; cursor: pointer; display: block;
     }
-    .thumb-row { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 10px; }
-    .thumb-row img { height: 74px; border-radius: 9px; border: 1px solid var(--border); object-fit: cover; }
+    .file-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .file-badge {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 5px 9px; font-size: 0.75rem; font-weight: 700; color: var(--emerald);
+    }
 
     textarea, input[type="text"], input[type="password"] {
       width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
@@ -117,64 +120,64 @@
   <header>
     <div>
       <div class="brand">⚖️ Difensore<span>AI</span></div>
-      <span class="sub-brand">4 Agenti • Analisi Bollette, Atti &amp; Diffide PEC</span>
+      <span class="sub-brand">4 Agenti • Analisi PDF, Contratti, Bollette &amp; Diffide PEC</span>
     </div>
     <button id="apiBtn" class="btn-icon" onclick="openModal()">⚙️ API Key</button>
   </header>
 
   <main>
     <div class="card">
-      <h2>📄 Carica Bolletta, Multa, Avviso o Contratto</h2>
-      <p class="sub">Carica fino a 4 foto/screenshot del documento (oppure descrivi il problema) e i <strong>4 Agenti Legali</strong> analizzeranno vizi, prescrizioni e importi preparando la diffida PEC pronta all'invio.</p>
+      <h2>📎 Carica PDF o Foto di Contratti, Bollette e Atti</h2>
+      <p class="sub">Seleziona direttamente un <strong>file PDF completo</strong> oppure fino a 4 foto/screenshot: i <strong>4 Agenti</strong> esamineranno clausole, tariffe, prescrizioni e scriveranno la diffida PEC se servono contestazioni.</p>
 
       <div class="chips" id="cat-chips">
-        <button class="chip active" onclick="selectCat(this, 'Bolletta Luce / Gas / Acqua (ARERA)')">⚡ Bolletta Luce/Gas/Acqua</button>
-        <button class="chip" onclick="selectCat(this, 'Telefonia, Fibra o Pay-TV (AGCOM)')">📡 Telefonia / Fibra</button>
+        <button class="chip active" onclick="selectCat(this, 'Contratto / Bolletta Luce, Gas o Acqua (ARERA)')">⚡ Contratto/Bolletta Luce &amp; Gas</button>
+        <button class="chip" onclick="selectCat(this, 'Contratto Telefonia, Fibra o Pay-TV (AGCOM)')">📡 Telefonia / Fibra</button>
+        <button class="chip" onclick="selectCat(this, 'Polizza Assicurativa / Finanziamento / Garanzia')">🛡️ Assicurazione / Garanzia</button>
         <button class="chip" onclick="selectCat(this, 'Verbale Multa / Codice della Strada')">🚔 Multa / Verbale</button>
         <button class="chip" onclick="selectCat(this, 'Cartella Esattoriale / Tributi / Prescrizione')">🏛️ Cartella / Tributi</button>
-        <button class="chip" onclick="selectCat(this, 'Garanzia Prodotto / Acquisto Online / Contratto')">🛡️ Garanzia / Contratto</button>
       </div>
 
       <label class="upload-box" for="doc-files">
-        📸 <strong id="doc-lbl">Tocca per caricare Foto o Screenshot del Documento (max 4 pagine)</strong>
-        <input id="doc-files" type="file" accept="image/*" multiple style="display:none;" onchange="handleFiles(this)" />
+        📂 <strong id="doc-lbl">Tocca per caricare PDF o Immagini (max 4 file, fino a 15 MB)</strong>
+        <input id="doc-files" type="file" accept="application/pdf,image/*" multiple style="display:none;" onchange="handleFiles(this)" />
       </label>
-      <div id="thumb-row" class="thumb-row"></div>
+      <div id="file-list" class="file-list"></div>
 
       <input id="sender-name" type="text" placeholder="Tuo Nome, Cognome e Città per intestare la PEC (opzionale)..." />
-      <textarea id="case-desc" placeholder="Spiega cosa vuoi contestare o verifica (es. 'Conguaglio luce con consumi di oltre 2 anni fa già prescritti' oppure 'Addebito servizi non richiesti in fattura')..."></textarea>
+      <textarea id="case-desc" placeholder="Cosa vuoi verificare o contestare? (es. 'Controlla se questo contratto luce ha costi nascosti o tariffe fuori mercato' oppure 'Contesta questo addebito')..."></textarea>
 
-      <button id="run-btn" class="btn-primary" onclick="runLegalCouncil()">⚖️ Analizza Atto &amp; Scrivi Diffida PEC</button>
+      <button id="run-btn" class="btn-primary" onclick="runLegalCouncil()">⚖️ Analizza Documento &amp; Genera Azione / PEC</button>
 
       <div class="pipeline" id="pipeline" style="display:none;">
         <div id="st-1" class="step-pill">1. 🔍 Analista</div>
         <div id="st-2" class="step-pill">2. ⚖️ Giurista</div>
         <div id="st-3" class="step-pill">3. 🛡️ Controparte</div>
-        <div id="st-4" class="step-pill">4. ✍️ Diffida PEC</div>
+        <div id="st-4" class="step-pill">4. ✍️ Atto/PEC</div>
       </div>
     </div>
 
     <!-- AGENTE 1: ANALISTA DOCUMENTALE -->
     <div id="card-1" class="agent-card">
-      <div class="agent-hdr"><span style="color:var(--sky);">🔍 Agente 1 — Analista Documentale &amp; Contabile</span><span style="font-size:0.73rem;color:var(--muted);">Estrazione Dati</span></div>
+      <div class="agent-hdr"><span style="color:var(--sky);">🔍 Agente 1 — Analista Documentale &amp; Contabile</span><span style="font-size:0.73rem;color:var(--muted);">Lettura PDF/OCR</span></div>
       <div id="out-1" class="agent-body"></div>
     </div>
 
     <!-- AGENTE 2: GIURISTA -->
     <div id="card-2" class="agent-card">
-      <div class="agent-hdr"><span style="color:var(--gold);">⚖️ Agente 2 — Giurista &amp; Audit Normativo</span><span style="font-size:0.73rem;color:var(--muted);">Vizi, Prescrizioni &amp; Diritti</span></div>
+      <div class="agent-hdr"><span style="color:var(--gold);">⚖️ Agente 2 — Giurista &amp; Audit Clausole / Norme</span><span style="font-size:0.73rem;color:var(--muted);">Vizi, Costi &amp; Diritti</span></div>
       <div id="out-2" class="agent-body"></div>
     </div>
 
     <!-- AGENTE 3: AVVOCATO CONTROPARTE -->
     <div id="card-3" class="agent-card">
-      <div class="agent-hdr"><span style="color:var(--rose);">🛡️ Agente 3 — Simulazione Obiezioni Controparte</span><span style="font-size:0.73rem;color:var(--muted);">Prevenzione Rigetto</span></div>
+      <div class="agent-hdr"><span style="color:var(--rose);">🛡️ Agente 3 — Simulazione Obiezioni Controparte</span><span style="font-size:0.73rem;color:var(--muted);">Prevenzione Rischi</span></div>
       <div id="out-3" class="agent-body"></div>
     </div>
 
     <!-- AGENTE 4: DIFFIDA PEC PRONTA -->
     <div id="card-4" class="agent-card" style="border-color: rgba(52, 211, 153, 0.5);">
-      <div class="agent-hdr"><span style="color:var(--emerald);">✍️ Agente 4 — Atto Formale / Diffida PEC Pronta</span><span style="font-size:0.73rem;color:var(--emerald);">Pronta da Inviare</span></div>
+      <div class="agent-hdr"><span style="color:var(--emerald);">✍️ Agente 4 — Comunicazione Formale / Diffida PEC</span><span style="font-size:0.73rem;color:var(--emerald);">Pronta all'Uso</span></div>
       <div id="pec-box" class="pec-letter"></div>
       <button id="copy-btn" class="btn-copy" onclick="copyPec()">📋 Copia Testo Completo per PEC / Raccomandata</button>
       <div class="disclaimer">Nota: Bozza redazionale generata a scopo informativo per l'esercizio dei diritti del consumatore/cittadino; per atti giudiziari complessi verifica sempre termini e scadenze con un professionista.</div>
@@ -184,7 +187,7 @@
   <div id="apiModal" class="modal-backdrop">
     <div class="modal">
       <h2>⚙️ Chiave API Google Gemini</h2>
-      <p class="sub">Alimenta i 4 agenti di analisi documentale e redazione PEC.</p>
+      <p class="sub">Alimenta i 4 agenti di analisi PDF, contratti e redazione PEC.</p>
       <input id="apiKeyInput" type="password" placeholder="Incolla chiave API..." />
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button class="btn-icon" onclick="closeModal()">Chiudi</button>
@@ -195,8 +198,8 @@
 
   <script>
     const MODEL = "gemini-3.5-flash-lite";
-    let selectedCategory = "Bolletta Luce / Gas / Acqua (ARERA)";
-    let docImages = [];
+    let selectedCategory = "Contratto / Bolletta Luce, Gas o Acqua (ARERA)";
+    let uploadedFiles = [];
 
     function updateBadge() {
       const k = localStorage.getItem("mindlab_api_key");
@@ -222,18 +225,30 @@
 
     function handleFiles(inp) {
       const files = Array.from(inp.files || []).slice(0, 4);
-      docImages = [];
-      const row = document.getElementById("thumb-row");
-      row.innerHTML = "";
+      uploadedFiles = [];
+      const list = document.getElementById("file-list");
+      list.innerHTML = "";
       if (!files.length) return;
-      document.getElementById("doc-lbl").textContent = "✅ " + files.length + " pagina/e caricata/e";
+      document.getElementById("doc-lbl").textContent = "✅ " + files.length + " file selezionato/i";
+
       files.forEach(function(f) {
+        if (f.size > 16 * 1024 * 1024) {
+          alert("Il file " + f.name + " supera i 16 MB.");
+          return;
+        }
+        const badge = document.createElement("span");
+        badge.className = "file-badge";
+        const isPdf = f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
+        badge.textContent = (isPdf ? "📕 PDF: " : "🖼️ Img: ") + f.name;
+        list.appendChild(badge);
+
         const r = new FileReader();
         r.onload = function() {
-          docImages.push({ mime: f.type || "image/jpeg", data: r.result.split(",")[1] });
-          const img = document.createElement("img");
-          img.src = r.result;
-          row.appendChild(img);
+          uploadedFiles.push({
+            mime: isPdf ? "application/pdf" : (f.type || "image/jpeg"),
+            data: r.result.split(",")[1],
+            name: f.name
+          });
         };
         r.readAsDataURL(f);
       });
@@ -271,15 +286,15 @@
     async function runLegalCouncil() {
       const desc = document.getElementById("case-desc").value.trim();
       const sender = document.getElementById("sender-name").value.trim();
-      if (!docImages.length && !desc) {
-        return alert("Carica almeno una foto del documento oppure descrivi il caso da analizzare.");
+      if (!uploadedFiles.length && !desc) {
+        return alert("Carica almeno un file PDF o una foto del documento, oppure descrivi il caso.");
       }
       const key = localStorage.getItem("mindlab_api_key");
       if (!key) { openModal(); return; }
 
       const btn = document.getElementById("run-btn");
       btn.disabled = true;
-      btn.textContent = "⏳ I 4 Agenti stanno analizzando l'atto...";
+      btn.textContent = "⏳ I 4 Agenti stanno leggendo il documento...";
       document.getElementById("pipeline").style.display = "grid";
       [1, 2, 3, 4].forEach(function(n) {
         setStep(n, "");
@@ -287,19 +302,19 @@
       });
 
       try {
-        // STEP 1: ANALISTA DOCUMENTALE
+        // STEP 1: ANALISTA DOCUMENTALE (PDF + IMMAGINI)
         setStep(1, "active");
         const p1 = [{
-          text: "RUOLO: Sei l'Agente 1 (Analista Documentale e Contabile).\n" +
-                "Ambito selezionato: " + selectedCategory + ".\n" +
-                (desc ? "Note utente: \"" + desc + "\"\n" : "") +
-                "Analizza con precisione le immagini allegate e il contesto, estraendo in italiano (usa ### per i titoli e **grassetto** per i dati chiave):\n" +
-                "### 1. Ente / Fornitore Mittente, Numero Atto/Fattura e Codici Cliente/POD/PDR\n" +
-                "### 2. Importi Richiesti, Periodi Fatturati e Date di Notifica/Scadenza\n" +
-                "### 3. Voci Anomale o Punti Critici Rilevati"
+          text: "RUOLO: Sei l'Agente 1 (Analista Documentale, Contrattuale e Contabile).\n" +
+                "Ambito: " + selectedCategory + ".\n" +
+                (desc ? "Richiesta utente: \"" + desc + "\"\n" : "") +
+                "Esamina tutte le pagine dei file allegati (PDF o immagini) estraendo in italiano (usa ### per i titoli e **grassetto** per i dati chiave):\n" +
+                "### 1. Ente / Fornitore, Tipo di Documento, Codici Identificativi e Date\n" +
+                "### 2. Condizioni Economiche, Prezzi al kWh/Smc/Mese, Costi Fissi e Importi\n" +
+                "### 3. Clausole Particolari, Vincoli, Penali o Voci Anomale"
         }];
-        docImages.forEach(function(im) {
-          p1.push({ inline_data: { mime_type: im.mime, data: im.data } });
+        uploadedFiles.forEach(function(uf) {
+          p1.push({ inline_data: { mime_type: uf.mime, data: uf.data } });
         });
         const out1 = await callAgent(key, p1);
         setStep(1, "done");
@@ -309,40 +324,36 @@
         // STEP 2: GIURISTA
         setStep(2, "active");
         const out2 = await callAgent(key, [{
-          text: "RUOLO: Sei l'Agente 2 (Esperto di Diritto dei Consumatori, Regolazione ARERA/AGCOM e Procedura Amministrativa Italiana).\n" +
+          text: "RUOLO: Sei l'Agente 2 (Giurista Esperto in Diritto dei Consumatori, Contratti e Regolazione ARERA/AGCOM/IVASS).\n" +
                 "Dati estratti dal documento:\n" + out1 + "\n\n" +
-                "Individua in italiano (usa **grassetto**):\n" +
-                "1) **Fondamenti Giuridici della Contestazione:** Quali norme specifiche tutelano l'utente (es. prescrizione biennale Legge di Bilancio 2018/2020, delibere ARERA/AGCOM, Codice del Consumo, vizi formali o decadenza termini).\n" +
-                "2) **Somme Non Dovute o da Stornare:** Quanto e perché va annullato o rimborsato.\n" +
-                "3) **Scadenze e Azioni:** Entro quando inviare la PEC."
+                "Fornisci un audit chiaro in italiano (usa **grassetto**):\n" +
+                "1) **Valutazione di Convenienza e Trasparenza:** I prezzi/condizioni sono in linea col mercato o ci sono costi gonfiati / clausole squilibrate?\n" +
+                "2) **Profili di Illegittimità, Prescrizione o Recesso:** Quali diritti specifici spettano all'utente (recesso senza penali, storno voci non dovute, prescrizione biennale, ecc.).\n" +
+                "3) **Scadenze e Strategia Consigliata:** Cosa conviene fare subito."
         }]);
         setStep(2, "done");
         document.getElementById("out-2").innerHTML = formatHTML(out2);
         document.getElementById("card-2").style.display = "block";
 
-        // STEP 3: AVVOCATO DELLA CONTROPARTE
+        // STEP 3: AVVOCATO CONTROPARTE
         setStep(3, "active");
         const out3 = await callAgent(key, [{
-          text: "RUOLO: Sei l'Agente 3 (Avvocato della Controparte / Ufficio Reclami).\n" +
-                "Analisi giuridica:\n" + out2 + "\n\n" +
-                "Elenca le **2 o 3 scuse o eccezioni tipiche** con cui il fornitore o l'ente cercherebbe di respingere questo reclamo, e indica la frase esatta da inserire nella diffida per bloccarle in anticipo."
+          text: "RUOLO: Sei l'Agente 3 (Avvocato della Controparte / Ufficio Legale del Fornitore).\n" +
+                "Audit giuridico:\n" + out2 + "\n\n" +
+                "Indica le **2 o 3 obiezioni o cavilli contrattuali** che il fornitore opporrebbe in caso di reclamo o disdetta, e come neutralizzarli nella comunicazione formale."
         }]);
         setStep(3, "done");
         document.getElementById("out-3").innerHTML = formatHTML(out3);
         document.getElementById("card-3").style.display = "block";
 
-        // STEP 4: REDATTORE DIFFIDA PEC
+        // STEP 4: LETTERA / DIFFIDA PEC
         setStep(4, "active");
         const todayStr = new Date().toLocaleDateString("it-IT");
         const out4 = await callAgent(key, [{
-          text: "RUOLO: Sei l'Agente 4 (Redattore Atti Stragiudiziali e Reclami Formale PEC).\n" +
-                "Dati documento:\n" + out1 + "\nAnalisi legale:\n" + out2 + "\nContromisure alle obiezioni:\n" + out3 + "\n" +
-                "Mittente: " + (sender || "[NOME COGNOME - CODICE FISCALE - INDIRIZZO]") + "\nData odierna: " + todayStr + "\n\n" +
-                "Scrivi la lettera formale di RECLAMO E DIFFIDA E MESSA IN MORA (ai sensi dell'art. 1219 c.c.) pronta da inviare via PEC, in testo semplice pulito senza asterischi né markdown, completa di:\n" +
-                "- OGGETTO chiaro con numero atto/fattura e codice cliente\n" +
-                "- Esposizione sintetica dei fatti e dei riferimenti di legge\n" +
-                "- Intimazione formale allo storno/annullamento/rimborso entro 15 giorni con sospensione di ogni azione di recupero crediti\n" +
-                "- Preavviso di attivazione della procedura di conciliazione obbligatoria (ARERA / ConciliaWeb AGCOM / Giudice di Pace) in caso di mancato riscontro."
+          text: "RUOLO: Sei l'Agente 4 (Redattore Atti Stragiudiziali, Disdette e Diffide PEC).\n" +
+                "Dati documento:\n" + out1 + "\nAnalisi legale:\n" + out2 + "\nContromisure:\n" + out3 + "\n" +
+                "Mittente: " + (sender || "[NOME COGNOME - CODICE FISCALE - INDIRIZZO]") + "\nData: " + todayStr + "\n\n" +
+                "Redigi il testo formale più appropriato al caso (Reclamo e Diffida / Richiesta di Storno / Comunicazione di Recesso o Adeguamento Contrattuale) pronto da inviare via PEC, in testo semplice pulito senza asterischi né markdown, con OGGETTO chiaro, riferimenti contrattuali/normativi e termine di riscontro di 15 giorni."
         }]);
         const cleanPec = out4.replace(/\*\*/g, "").replace(/###\s*/g, "").trim();
         document.getElementById("pec-box").textContent = cleanPec;
@@ -352,7 +363,7 @@
         alert("Errore nella pipeline DifensoreAI: " + e.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "⚖️ Analizza Atto & Scrivi Diffida PEC";
+        btn.textContent = "⚖️ Analizza Documento & Genera Azione / PEC";
       }
     }
 
@@ -360,7 +371,7 @@
       const txt = document.getElementById("pec-box").textContent;
       navigator.clipboard.writeText(txt).then(function() {
         const b = document.getElementById("copy-btn");
-        b.textContent = "✅ Testo PEC Copiato negli Appunti!";
+        b.textContent = "✅ Testo Copiato negli Appunti!";
         setTimeout(function() { b.textContent = "📋 Copia Testo Completo per PEC / Raccomandata"; }, 2500);
       });
     }
